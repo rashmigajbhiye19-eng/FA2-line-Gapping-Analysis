@@ -1,0 +1,1269 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>FA2 Line Intelligence | Automotive BA Hub</title>
+<link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Outfit:wght@300;400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+/* ── TOKENS ── */
+:root{
+  --night:#080c10;
+  --steel:#111820;
+  --plate:#1a2330;
+  --chrome:#e8edf2;
+  --paper:#f2f0eb;
+  --red:#e63022;
+  --red-dim:rgba(230,48,34,0.15);
+  --amber:#f5a300;
+  --amber-dim:rgba(245,163,0,0.14);
+  --green:#00c47a;
+  --green-dim:rgba(0,196,122,0.13);
+  --blue:#2f8ef4;
+  --blue-dim:rgba(47,142,244,0.13);
+  --white:#ffffff;
+  --dim:rgba(232,237,242,0.45);
+  --border:rgba(232,237,242,0.07);
+  --r:16px;
+  --r-sm:10px;
+}
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+html{scroll-behavior:smooth}
+body{
+  font-family:'Outfit',sans-serif;
+  background:var(--night);
+  color:var(--chrome);
+  overflow-x:hidden;
+  line-height:1.65;
+}
+/* grain */
+body::after{
+  content:'';position:fixed;inset:0;
+  background-image:url("data:image/svg+xml,%3Csvg viewBox='0 0 200 200' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.75' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='0.03'/%3E%3C/svg%3E");
+  pointer-events:none;z-index:9998;opacity:.5;
+}
+
+/* ── SCROLLBAR ── */
+::-webkit-scrollbar{width:4px}
+::-webkit-scrollbar-track{background:var(--night)}
+::-webkit-scrollbar-thumb{background:rgba(232,237,242,.15);border-radius:2px}
+
+/* ── NAV ── */
+nav{
+  position:fixed;top:0;left:0;right:0;z-index:200;
+  display:flex;align-items:center;justify-content:space-between;
+  padding:1rem 2.5rem;
+  background:rgba(8,12,16,.88);
+  backdrop-filter:blur(20px);
+  border-bottom:1px solid var(--border);
+}
+.nav-logo{
+  font-family:'Bebas Neue',sans-serif;
+  font-size:1.5rem;letter-spacing:.12em;
+  display:flex;align-items:center;gap:.6rem;color:var(--white);
+}
+.nav-logo .slash{color:var(--red);margin:0 .1rem}
+.nav-links{display:flex;gap:1.8rem;list-style:none}
+.nav-links a{
+  font-size:.78rem;font-weight:500;color:var(--dim);
+  text-decoration:none;letter-spacing:.06em;text-transform:uppercase;
+  transition:color .2s;
+}
+.nav-links a:hover{color:var(--white)}
+.nav-status{
+  display:flex;align-items:center;gap:.5rem;
+  font-family:'JetBrains Mono',monospace;font-size:.68rem;
+  color:var(--green);background:var(--green-dim);
+  padding:.3rem .85rem;border-radius:999px;
+  border:1px solid rgba(0,196,122,.2);
+}
+.nav-status::before{content:'';width:6px;height:6px;border-radius:50%;background:var(--green);animation:pulse 1.5s infinite}
+
+/* ── TICKER ── */
+.ticker-wrap{
+  margin-top:60px;
+  background:var(--steel);
+  border-bottom:1px solid var(--border);
+  overflow:hidden;padding:.55rem 0;
+}
+.ticker{
+  display:flex;white-space:nowrap;
+  animation:ticker 40s linear infinite;
+}
+.t-item{
+  display:inline-flex;align-items:center;gap:.55rem;
+  padding:0 2.5rem;
+  font-family:'JetBrains Mono',monospace;font-size:.68rem;
+  color:var(--dim);letter-spacing:.04em;
+}
+.t-item .dot{font-size:.5rem}
+.t-item .dot.r{color:var(--red)}
+.t-item .dot.a{color:var(--amber)}
+.t-item .dot.g{color:var(--green)}
+@keyframes ticker{from{transform:translateX(0)}to{transform:translateX(-50%)}}
+
+/* ── HERO ── */
+.hero{
+  min-height:100vh;
+  display:grid;grid-template-columns:1fr 1fr;
+  align-items:center;gap:4rem;
+  padding:7rem 2.5rem 4rem;
+  position:relative;overflow:hidden;
+}
+/* grid lines background */
+.hero::before{
+  content:'';position:absolute;inset:0;
+  background-image:
+    linear-gradient(rgba(232,237,242,.03) 1px,transparent 1px),
+    linear-gradient(90deg,rgba(232,237,242,.03) 1px,transparent 1px);
+  background-size:60px 60px;
+  pointer-events:none;
+}
+/* red glow */
+.hero-glow{
+  position:absolute;width:600px;height:600px;border-radius:50%;
+  background:radial-gradient(circle,rgba(230,48,34,.12),transparent 70%);
+  top:-100px;right:-80px;pointer-events:none;
+  animation:breathe 6s ease-in-out infinite alternate;
+}
+@keyframes breathe{from{transform:scale(1)}to{transform:scale(1.12)}}
+.hero-glow2{
+  position:absolute;width:400px;height:400px;border-radius:50%;
+  background:radial-gradient(circle,rgba(47,142,244,.08),transparent 70%);
+  bottom:0;left:-60px;pointer-events:none;
+  animation:breathe 8s ease-in-out 2s infinite alternate;
+}
+
+.hero-left{position:relative;z-index:2}
+.hero-eyebrow{
+  display:inline-flex;align-items:center;gap:.5rem;
+  font-family:'JetBrains Mono',monospace;font-size:.68rem;
+  color:var(--amber);letter-spacing:.1em;text-transform:uppercase;
+  margin-bottom:1.6rem;
+  animation:fadeUp .8s cubic-bezier(.16,1,.3,1) both;
+}
+.hero-eyebrow::before{
+  content:'';width:24px;height:1px;background:var(--amber);
+}
+h1{
+  font-family:'Bebas Neue',sans-serif;
+  font-size:clamp(4rem,6vw,6.5rem);
+  line-height:.95;letter-spacing:.04em;
+  margin-bottom:1.5rem;color:var(--white);
+  animation:fadeUp .9s cubic-bezier(.16,1,.3,1) .1s both;
+}
+h1 .red{color:var(--red)}
+h1 .block{display:block}
+.hero-sub{
+  font-size:1rem;color:var(--dim);max-width:480px;
+  margin-bottom:2.5rem;line-height:1.8;
+  animation:fadeUp 1s cubic-bezier(.16,1,.3,1) .2s both;
+}
+.hero-stats{
+  display:flex;gap:2rem;margin-bottom:2.5rem;
+  animation:fadeUp 1s cubic-bezier(.16,1,.3,1) .3s both;
+}
+.hs-item{}
+.hs-val{
+  font-family:'Bebas Neue',sans-serif;font-size:2.2rem;
+  letter-spacing:.05em;line-height:1;
+}
+.hs-val.r{color:var(--red)}
+.hs-val.a{color:var(--amber)}
+.hs-val.g{color:var(--green)}
+.hs-label{font-size:.68rem;color:var(--dim);text-transform:uppercase;letter-spacing:.08em;margin-top:.15rem}
+.hero-source{
+  font-family:'JetBrains Mono',monospace;font-size:.62rem;
+  color:var(--dim);opacity:.45;margin-top:.5rem;
+}
+.hero-ctas{
+  display:flex;gap:1rem;flex-wrap:wrap;
+  animation:fadeUp 1s cubic-bezier(.16,1,.3,1) .4s both;
+}
+.btn{
+  display:inline-flex;align-items:center;gap:.5rem;
+  padding:.8rem 1.8rem;border-radius:999px;
+  font-size:.85rem;font-weight:600;cursor:pointer;
+  text-decoration:none;border:none;transition:all .22s;
+  letter-spacing:.02em;
+}
+.btn-red{background:var(--red);color:#fff}
+.btn-red:hover{background:#c4261a;transform:translateY(-2px);box-shadow:0 8px 28px rgba(230,48,34,.35)}
+.btn-ghost{background:transparent;color:var(--chrome);border:1px solid rgba(232,237,242,.18)}
+.btn-ghost:hover{background:rgba(232,237,242,.06);border-color:rgba(232,237,242,.4)}
+
+/* ── HERO RIGHT: DASHBOARD ── */
+.hero-right{
+  position:relative;z-index:2;
+  animation:fadeLeft 1s cubic-bezier(.16,1,.3,1) .2s both;
+}
+.dash-main{
+  background:var(--steel);
+  border:1px solid var(--border);
+  border-radius:var(--r);
+  padding:1.6rem;
+  box-shadow:0 32px 80px rgba(0,0,0,.5);
+}
+.dash-top-bar{
+  display:flex;align-items:center;justify-content:space-between;
+  margin-bottom:1.4rem;padding-bottom:1rem;
+  border-bottom:1px solid var(--border);
+}
+.dash-top-bar h3{
+  font-family:'Bebas Neue',sans-serif;font-size:1.1rem;
+  letter-spacing:.08em;color:var(--white);
+}
+.live-chip{
+  display:flex;align-items:center;gap:.4rem;
+  font-family:'JetBrains Mono',monospace;font-size:.64rem;
+  color:var(--green);background:var(--green-dim);
+  padding:.22rem .7rem;border-radius:999px;
+  border:1px solid rgba(0,196,122,.2);
+}
+.live-chip::before{content:'';width:5px;height:5px;border-radius:50%;background:var(--green);animation:pulse 1.4s infinite}
+
+.kpi-row{display:grid;grid-template-columns:repeat(3,1fr);gap:.8rem;margin-bottom:1.2rem}
+.kpi-box{
+  background:var(--plate);border:1px solid var(--border);
+  border-radius:var(--r-sm);padding:.9rem;text-align:center;
+}
+.kpi-box .val{
+  font-family:'Bebas Neue',sans-serif;font-size:2rem;
+  letter-spacing:.05em;line-height:1;margin-bottom:.2rem;
+}
+.kpi-box .lbl{font-size:.65rem;color:var(--dim);letter-spacing:.06em;text-transform:uppercase}
+.kpi-box.g .val{color:var(--green)}
+.kpi-box.a .val{color:var(--amber)}
+.kpi-box.r .val{color:var(--red)}
+
+/* OEE bar */
+.oee-wrap{margin-bottom:1.2rem}
+.oee-hdr{display:flex;justify-content:space-between;font-size:.72rem;margin-bottom:.45rem;color:var(--dim)}
+.oee-hdr span:last-child{color:var(--green);font-family:'JetBrains Mono',monospace}
+.track{background:var(--plate);border-radius:999px;height:8px;overflow:hidden}
+.fill{height:100%;border-radius:999px;animation:grow 2s cubic-bezier(.16,1,.3,1) .5s both}
+.fill.green{background:linear-gradient(90deg,var(--green),#00e890)}
+.fill.amber{background:linear-gradient(90deg,var(--amber),#ffd044)}
+.fill.red  {background:linear-gradient(90deg,var(--red),#ff6b5a)}
+@keyframes grow{from{width:0%}}
+
+/* station bars */
+.stations{display:flex;flex-direction:column;gap:.5rem}
+.st-row{display:flex;align-items:center;gap:.7rem;font-size:.72rem}
+.st-name{width:72px;color:var(--dim);font-size:.68rem;text-transform:uppercase;letter-spacing:.04em;font-family:'JetBrains Mono',monospace}
+.st-track{flex:1;height:7px;background:var(--plate);border-radius:999px;overflow:hidden}
+.st-fill{height:100%;border-radius:999px;animation:grow 1.4s cubic-bezier(.16,1,.3,1) both}
+.st-pct{width:34px;text-align:right;font-family:'JetBrains Mono',monospace;font-size:.66rem;color:var(--dim)}
+
+/* ── SECTIONS ── */
+.section{padding:6rem 2.5rem;max-width:1280px;margin:0 auto}
+.eyebrow{
+  font-family:'JetBrains Mono',monospace;font-size:.68rem;
+  letter-spacing:.12em;text-transform:uppercase;
+  color:var(--red);margin-bottom:.9rem;opacity:.9;
+}
+h2{
+  font-family:'Bebas Neue',sans-serif;
+  font-size:clamp(2.4rem,4vw,3.8rem);
+  letter-spacing:.04em;line-height:1;
+  color:var(--white);margin-bottom:1rem;
+}
+h2 .dim{color:var(--dim);display:block}
+.sub-copy{font-size:.95rem;color:var(--dim);max-width:580px;line-height:1.8;margin-bottom:.5rem}
+.source-note{
+  font-family:'JetBrains Mono',monospace;font-size:.6rem;
+  color:var(--dim);opacity:.38;margin-top:.4rem;letter-spacing:.04em;
+}
+
+/* ── DATA BANNER ── */
+.data-banner{
+  background:var(--red);padding:3.5rem 2.5rem;
+  display:grid;grid-template-columns:repeat(4,1fr);gap:2rem;
+  text-align:center;position:relative;overflow:hidden;
+}
+.data-banner::before{
+  content:'FA2';
+  position:absolute;right:-2rem;top:50%;transform:translateY(-50%);
+  font-family:'Bebas Neue',sans-serif;font-size:14rem;
+  letter-spacing:.05em;color:rgba(0,0,0,.12);pointer-events:none;line-height:1;
+}
+.db-stat .val{
+  font-family:'Bebas Neue',sans-serif;font-size:3.5rem;
+  letter-spacing:.04em;color:#fff;line-height:1;
+}
+.db-stat .unit{font-size:1.5rem;opacity:.7}
+.db-stat .lbl{font-size:.72rem;color:rgba(255,255,255,.65);text-transform:uppercase;letter-spacing:.08em;margin-top:.35rem}
+.db-stat .src{font-family:'JetBrains Mono',monospace;font-size:.58rem;color:rgba(255,255,255,.35);margin-top:.3rem}
+
+/* ── OVERVIEW CARDS ── */
+.overview-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:1.2rem;margin-top:3rem}
+.ov-card{
+  background:var(--steel);border:1px solid var(--border);
+  border-radius:var(--r);padding:1.8rem;
+  transition:transform .3s,border-color .3s;
+  text-decoration:none;color:inherit;display:block;
+  position:relative;overflow:hidden;
+}
+.ov-card:hover{transform:translateY(-5px);border-color:rgba(232,237,242,.18)}
+.ov-icon{font-size:1.8rem;margin-bottom:1rem}
+.ov-title{font-family:'Bebas Neue',sans-serif;font-size:1.2rem;letter-spacing:.06em;color:var(--white);margin-bottom:.5rem}
+.ov-desc{font-size:.82rem;color:var(--dim);line-height:1.7;margin-bottom:1.2rem}
+.ov-num{font-family:'Bebas Neue',sans-serif;font-size:2.4rem;letter-spacing:.04em;line-height:1}
+.ov-num-label{font-size:.65rem;color:var(--dim);text-transform:uppercase;letter-spacing:.06em}
+.ov-tag{
+  position:absolute;top:1.4rem;right:1.4rem;
+  font-family:'JetBrains Mono',monospace;font-size:.6rem;
+  padding:.18rem .6rem;border-radius:999px;letter-spacing:.04em;
+}
+.ov-tag.r{background:var(--red-dim);color:var(--red)}
+.ov-tag.g{background:var(--green-dim);color:var(--green)}
+.ov-tag.a{background:var(--amber-dim);color:var(--amber)}
+
+/* ── FULL-BLEED DARK SECTIONS ── */
+.dark-section{background:var(--steel);border-top:1px solid var(--border);border-bottom:1px solid var(--border);padding:6rem 0}
+.dark-inner{max-width:1280px;margin:0 auto;padding:0 2.5rem}
+
+/* ── PROCESS STEPS ── */
+.process-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:1.2rem;margin-top:3rem}
+@media(max-width:900px){.process-grid{grid-template-columns:1fr}}
+.p-card{
+  background:var(--plate);border:1px solid var(--border);
+  border-radius:var(--r);padding:1.8rem;
+  position:relative;transition:border-color .3s;
+  text-decoration:none;color:inherit;display:block;
+}
+.p-card:hover{border-color:var(--red)}
+.p-num{
+  font-family:'JetBrains Mono',monospace;font-size:.65rem;
+  color:var(--red);letter-spacing:.1em;margin-bottom:1rem;
+}
+.p-emoji{font-size:2.2rem;display:block;margin-bottom:1rem;animation:iconBob 3s ease-in-out infinite}
+@keyframes iconBob{0%,100%{transform:translateY(0)}50%{transform:translateY(-6px)}}
+.p-title{font-family:'Bebas Neue',sans-serif;font-size:1.1rem;letter-spacing:.06em;color:var(--white);margin-bottom:.5rem}
+.p-desc{font-size:.82rem;color:var(--dim);line-height:1.75}
+.p-badges{display:flex;flex-wrap:wrap;gap:.4rem;margin-top:1rem}
+.badge{
+  font-family:'JetBrains Mono',monospace;font-size:.62rem;
+  padding:.18rem .6rem;border-radius:999px;
+}
+.badge.g{background:var(--green-dim);color:var(--green)}
+.badge.a{background:var(--amber-dim);color:var(--amber)}
+.badge.r{background:var(--red-dim);color:var(--red)}
+.badge.b{background:var(--blue-dim);color:var(--blue)}
+
+/* ── 4 PILLARS ── */
+.pillars-grid{display:grid;grid-template-columns:1fr 1fr;gap:1.5rem;margin-top:3rem}
+@media(max-width:900px){.pillars-grid{grid-template-columns:1fr}}
+.pillar{
+  border-radius:var(--r);padding:2.2rem;
+  position:relative;overflow:hidden;
+  text-decoration:none;color:inherit;display:block;
+  transition:transform .3s;
+}
+.pillar:hover{transform:translateY(-4px)}
+.pillar-oee{background:linear-gradient(135deg,rgba(245,163,0,.12),rgba(245,163,0,.04));border:1px solid rgba(245,163,0,.18)}
+.pillar-gap{background:linear-gradient(135deg,rgba(47,142,244,.12),rgba(47,142,244,.04));border:1px solid rgba(47,142,244,.18)}
+.pillar-sync{background:linear-gradient(135deg,rgba(0,196,122,.12),rgba(0,196,122,.04));border:1px solid rgba(0,196,122,.18)}
+.pillar-rep{background:linear-gradient(135deg,rgba(230,48,34,.12),rgba(230,48,34,.04));border:1px solid rgba(230,48,34,.18)}
+.pillar-icon{font-size:2.5rem;display:block;margin-bottom:1rem}
+.pillar-title{font-family:'Bebas Neue',sans-serif;font-size:1.5rem;letter-spacing:.06em;color:var(--white);margin-bottom:.2rem}
+.pillar-sub{font-family:'JetBrains Mono',monospace;font-size:.65rem;letter-spacing:.08em;text-transform:uppercase;margin-bottom:1rem;color:var(--dim)}
+.pillar-body{font-size:.85rem;color:var(--dim);line-height:1.8;margin-bottom:1.5rem}
+.pillar-metrics{display:flex;gap:1.5rem}
+.pm-val{font-family:'Bebas Neue',sans-serif;font-size:1.8rem;letter-spacing:.04em;line-height:1}
+.pm-lbl{font-size:.62rem;color:var(--dim);text-transform:uppercase;letter-spacing:.05em}
+.pillar-source{font-family:'JetBrains Mono',monospace;font-size:.58rem;color:var(--dim);opacity:.35;margin-top:1rem}
+
+/* ── LIVE DASHBOARD SECTION ── */
+.dash-grid{display:grid;grid-template-columns:2fr 1fr 1fr;gap:1.2rem;margin-top:3rem}
+@media(max-width:900px){.dash-grid{grid-template-columns:1fr}}
+.d-card{
+  background:var(--plate);border:1px solid var(--border);
+  border-radius:var(--r);padding:1.6rem;
+}
+.d-card-label{
+  font-family:'JetBrains Mono',monospace;font-size:.65rem;
+  letter-spacing:.1em;text-transform:uppercase;color:var(--dim);
+  margin-bottom:1.2rem;
+}
+/* Chart bars */
+.bars{display:flex;align-items:flex-end;gap:5px;height:90px}
+.bar{
+  flex:1;border-radius:3px 3px 0 0;
+  animation:barGrow 1.2s cubic-bezier(.16,1,.3,1) both;
+  cursor:pointer;transition:opacity .2s;position:relative;
+}
+.bar:hover{opacity:.75}
+.bar.g{background:var(--green)}
+.bar.a{background:var(--amber)}
+.bar.r{background:var(--red)}
+@keyframes barGrow{from{transform:scaleY(0);transform-origin:bottom}}
+.bar-labels{display:flex;gap:5px;margin-top:5px}
+.bar-labels span{flex:1;text-align:center;font-size:.58rem;color:var(--dim);font-family:'JetBrains Mono',monospace}
+/* target line */
+.bars-wrap{position:relative}
+.target-line{
+  position:absolute;left:0;right:0;
+  border-top:1px dashed rgba(245,163,0,.5);
+  pointer-events:none;
+}
+.target-label{
+  position:absolute;right:0;font-family:'JetBrains Mono',monospace;
+  font-size:.58rem;color:var(--amber);transform:translateY(-100%);padding-right:2px;
+}
+
+/* Big KPI */
+.kpi-big{font-family:'Bebas Neue',sans-serif;font-size:3.5rem;letter-spacing:.04em;line-height:1;margin-bottom:.2rem}
+.kpi-lbl{font-size:.65rem;color:var(--dim);text-transform:uppercase;letter-spacing:.08em;margin-bottom:1rem}
+.trend-chip{
+  display:inline-flex;align-items:center;gap:.3rem;
+  font-family:'JetBrains Mono',monospace;font-size:.68rem;
+  padding:.22rem .65rem;border-radius:999px;
+}
+.trend-chip.up{background:var(--green-dim);color:var(--green)}
+.trend-chip.dn{background:var(--red-dim);color:var(--red)}
+
+/* Donut */
+.donut-wrap{display:flex;align-items:center;gap:1.2rem;margin-top:1.2rem}
+.donut{
+  width:80px;height:80px;border-radius:50%;flex-shrink:0;
+  background:conic-gradient(var(--green) 0% 76%,var(--amber) 76% 91%,var(--red) 91% 100%);
+  position:relative;
+}
+.donut::after{content:'';position:absolute;inset:18px;background:var(--plate);border-radius:50%}
+.donut-key{display:flex;flex-direction:column;gap:.4rem}
+.dk-row{display:flex;align-items:center;gap:.5rem;font-size:.72rem;color:var(--dim)}
+.dk-dot{width:8px;height:8px;border-radius:50%;flex-shrink:0}
+
+/* Alert feed */
+.alert-feed{display:flex;flex-direction:column;gap:.55rem}
+.a-item{
+  display:flex;align-items:flex-start;gap:.7rem;
+  padding:.65rem .8rem;border-radius:var(--r-sm);
+  background:rgba(255,255,255,.03);font-size:.75rem;
+  border:1px solid transparent;
+  animation:slideL .4s cubic-bezier(.16,1,.3,1) both;
+}
+.a-item.critical{border-color:rgba(230,48,34,.2)}
+.a-dot{width:7px;height:7px;border-radius:50%;flex-shrink:0;margin-top:4px}
+.a-dot.r{background:var(--red);box-shadow:0 0 6px var(--red);animation:pulse 1.5s infinite}
+.a-dot.a{background:var(--amber)}
+.a-dot.g{background:var(--green)}
+.a-title{font-weight:600;margin-bottom:.1rem;color:var(--chrome)}
+.a-time{color:var(--dim);font-family:'JetBrains Mono',monospace;font-size:.62rem}
+
+/* ── ROLES ── */
+.roles-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:1.2rem;margin-top:3rem}
+.role-card{
+  background:var(--steel);border:1px solid var(--border);
+  border-radius:var(--r);padding:1.8rem;transition:transform .3s,border-color .3s;
+}
+.role-card:hover{transform:translateY(-4px);border-color:rgba(232,237,242,.18)}
+.role-avatar{
+  width:48px;height:48px;border-radius:12px;
+  display:flex;align-items:center;justify-content:center;
+  font-size:1.4rem;margin-bottom:1rem;
+}
+.role-avatar.ba  {background:var(--amber-dim);border:1px solid rgba(245,163,0,.25)}
+.role-avatar.mfg {background:var(--red-dim);border:1px solid rgba(230,48,34,.25)}
+.role-avatar.mnt {background:var(--blue-dim);border:1px solid rgba(47,142,244,.25)}
+.role-avatar.qa  {background:var(--green-dim);border:1px solid rgba(0,196,122,.25)}
+.role-name{font-family:'Bebas Neue',sans-serif;font-size:1.1rem;letter-spacing:.06em;color:var(--white);margin-bottom:.25rem}
+.role-dept{font-family:'JetBrains Mono',monospace;font-size:.62rem;color:var(--dim);text-transform:uppercase;letter-spacing:.06em;margin-bottom:.9rem}
+.role-tasks{list-style:none;display:flex;flex-direction:column;gap:.3rem}
+.role-tasks li{font-size:.8rem;color:var(--dim);padding-left:.9rem;position:relative;line-height:1.55}
+.role-tasks li::before{content:'›';position:absolute;left:0;color:var(--red);font-weight:700}
+
+/* ── REPORTING ── */
+.report-grid{display:grid;grid-template-columns:1fr 1fr;gap:1.2rem;margin-top:3rem}
+@media(max-width:900px){.report-grid{grid-template-columns:1fr}}
+.r-card{
+  background:var(--steel);border:1px solid var(--border);
+  border-radius:var(--r);padding:1.8rem;
+  transition:transform .3s,border-color .3s;
+  text-decoration:none;color:inherit;display:block;
+}
+.r-card:hover{transform:translateY(-4px);border-color:rgba(232,237,242,.18)}
+.r-icon{font-size:1.8rem;display:block;margin-bottom:.9rem}
+.r-title{font-family:'Bebas Neue',sans-serif;font-size:1.15rem;letter-spacing:.06em;color:var(--white);margin-bottom:.4rem}
+.r-desc{font-size:.82rem;color:var(--dim);line-height:1.75;margin-bottom:1rem}
+.r-link{font-family:'JetBrains Mono',monospace;font-size:.65rem;color:var(--red);display:flex;align-items:center;gap:.35rem;letter-spacing:.04em}
+
+/* ── REAL DATA TABLE ── */
+.data-table{width:100%;border-collapse:collapse;margin-top:2rem;font-size:.82rem}
+.data-table th{
+  text-align:left;padding:.75rem 1rem;
+  font-family:'JetBrains Mono',monospace;font-size:.63rem;
+  letter-spacing:.08em;text-transform:uppercase;color:var(--dim);
+  border-bottom:1px solid var(--border);
+}
+.data-table td{
+  padding:.75rem 1rem;border-bottom:1px solid var(--border);
+  color:var(--dim);
+}
+.data-table td.bold{color:var(--white);font-weight:600}
+.data-table tr:hover td{background:rgba(255,255,255,.02)}
+.pill{display:inline-flex;padding:.18rem .6rem;border-radius:999px;font-family:'JetBrains Mono',monospace;font-size:.62rem;letter-spacing:.04em}
+.pill.g{background:var(--green-dim);color:var(--green)}
+.pill.a{background:var(--amber-dim);color:var(--amber)}
+.pill.r{background:var(--red-dim);color:var(--red)}
+
+/* ── INDUSTRY COMPARISON ── */
+.compare-bars{display:flex;flex-direction:column;gap:1rem;margin-top:2rem}
+.cmp-row{display:flex;align-items:center;gap:1rem}
+.cmp-label{width:140px;font-size:.78rem;color:var(--dim);flex-shrink:0}
+.cmp-track{flex:1;height:10px;background:var(--plate);border-radius:999px;overflow:hidden}
+.cmp-fill{height:100%;border-radius:999px;animation:grow 1.5s cubic-bezier(.16,1,.3,1) both}
+.cmp-fill.highlight{background:var(--red)}
+.cmp-pct{width:40px;text-align:right;font-family:'JetBrains Mono',monospace;font-size:.72rem;color:var(--chrome)}
+.cmp-src{font-family:'JetBrains Mono',monospace;font-size:.58rem;color:var(--dim);opacity:.38;margin-top:1rem}
+
+/* ── TIMELINE ── */
+.timeline{display:flex;flex-direction:column;gap:0;position:relative;margin-top:3rem}
+.timeline::before{
+  content:'';position:absolute;left:20px;top:0;bottom:0;
+  width:1px;background:linear-gradient(180deg,var(--red),var(--amber),var(--blue));opacity:.25;
+}
+.tl-item{display:flex;gap:1.5rem;padding:1.5rem 0}
+.tl-dot-col{width:40px;display:flex;justify-content:center;flex-shrink:0;padding-top:4px}
+.tl-dot{width:12px;height:12px;border-radius:50%;border:2px solid var(--red);background:var(--night);transition:background .2s}
+.tl-item:hover .tl-dot{background:var(--red)}
+.tl-phase{font-family:'JetBrains Mono',monospace;font-size:.62rem;color:var(--red);letter-spacing:.08em;text-transform:uppercase;margin-bottom:.25rem}
+.tl-title{font-family:'Bebas Neue',sans-serif;font-size:1.1rem;letter-spacing:.05em;color:var(--white);margin-bottom:.3rem}
+.tl-desc{font-size:.82rem;color:var(--dim);line-height:1.75}
+
+/* ── FOOTER ── */
+footer{
+  background:var(--steel);border-top:1px solid var(--border);
+  padding:3rem 2.5rem;text-align:center;
+}
+.footer-logo{font-family:'Bebas Neue',sans-serif;font-size:2rem;letter-spacing:.12em;color:var(--white);margin-bottom:.5rem}
+.footer-logo .red{color:var(--red)}
+footer p{font-size:.8rem;color:var(--dim);line-height:1.8}
+.footer-sources{margin-top:1.5rem;font-family:'JetBrains Mono',monospace;font-size:.6rem;color:var(--dim);opacity:.35;line-height:1.8}
+
+/* ── ANIMATIONS ── */
+@keyframes fadeUp{from{opacity:0;transform:translateY(24px)}to{opacity:1;transform:translateY(0)}}
+@keyframes fadeLeft{from{opacity:0;transform:translateX(30px)}to{opacity:1;transform:translateX(0)}}
+@keyframes slideL{from{opacity:0;transform:translateX(16px)}to{opacity:1;transform:translateX(0)}}
+@keyframes pulse{0%,100%{opacity:1;transform:scale(1)}50%{opacity:.5;transform:scale(.7)}}
+
+.reveal{opacity:0;transform:translateY(28px);transition:opacity .7s cubic-bezier(.16,1,.3,1),transform .7s cubic-bezier(.16,1,.3,1)}
+.reveal.in{opacity:1;transform:translateY(0)}
+.d1{transition-delay:.05s}.d2{transition-delay:.15s}.d3{transition-delay:.25s}
+.d4{transition-delay:.35s}.d5{transition-delay:.45s}.d6{transition-delay:.55s}
+
+/* responsive */
+@media(max-width:900px){
+  nav{padding:1rem 1.5rem}.nav-links{display:none}
+  .hero{grid-template-columns:1fr;padding:6rem 1.5rem 3rem}.hero-right{display:none}
+  .section{padding:4rem 1.5rem}
+  .data-banner{grid-template-columns:1fr 1fr;padding:2.5rem 1.5rem}
+  .dark-inner{padding:0 1.5rem}
+  .pillars-grid{grid-template-columns:1fr}
+  .report-grid{grid-template-columns:1fr}
+  .data-banner::before{display:none}
+}
+</style>
+</head>
+<body>
+
+<!-- ══ NAV ══ -->
+<nav>
+  <div class="nav-logo">FA2<span class="slash">/</span>AUTOMOTIVE</div>
+  <ul class="nav-links">
+    <li><a href="#overview">Overview</a></li>
+    <li><a href="#process">Process</a></li>
+    <li><a href="#pillars">Pillars</a></li>
+    <li><a href="#dashboard">Dashboard</a></li>
+    <li><a href="#data">Real Data</a></li>
+    <li><a href="#roles">Team</a></li>
+    <li><a href="#reporting">Reports</a></li>
+  </ul>
+  <div class="nav-status">LINE OPERATIONAL</div>
+</nav>
+
+<!-- ══ TICKER ══ -->
+<div class="ticker-wrap">
+  <div class="ticker">
+    <span class="t-item"><span class="dot g">●</span> FA2 LINE: RUNNING</span>
+    <span class="t-item"><span class="dot a">●</span> OEE: 76.4% · TARGET 85%</span>
+    <span class="t-item"><span class="dot r">●</span> AUTOMOTIVE DOWNTIME COST: $2.3M/HR · SIEMENS 2024</span>
+    <span class="t-item"><span class="dot a">●</span> ACTIVE GAPS: 3 FLAGGED</span>
+    <span class="t-item"><span class="dot g">●</span> MAINTENANCE TEAM: ON SHIFT</span>
+    <span class="t-item"><span class="dot r">●</span> AVG INDUSTRY OEE: 75% · McKINSEY 2024</span>
+    <span class="t-item"><span class="dot a">●</span> DOWNTIME INCIDENTS: 25/MONTH · INDUSTRY AVG</span>
+    <span class="t-item"><span class="dot g">●</span> BODIES/HR: 58 UNITS · SHIFT A</span>
+    <span class="t-item"><span class="dot r">●</span> UNPLANNED DOWNTIME: 27 HRS/MONTH · SIEMENS 2024</span>
+    <!-- duplicate for seamless loop -->
+    <span class="t-item"><span class="dot g">●</span> FA2 LINE: RUNNING</span>
+    <span class="t-item"><span class="dot a">●</span> OEE: 76.4% · TARGET 85%</span>
+    <span class="t-item"><span class="dot r">●</span> AUTOMOTIVE DOWNTIME COST: $2.3M/HR · SIEMENS 2024</span>
+    <span class="t-item"><span class="dot a">●</span> ACTIVE GAPS: 3 FLAGGED</span>
+    <span class="t-item"><span class="dot g">●</span> MAINTENANCE TEAM: ON SHIFT</span>
+    <span class="t-item"><span class="dot r">●</span> AVG INDUSTRY OEE: 75% · McKINSEY 2024</span>
+    <span class="t-item"><span class="dot a">●</span> DOWNTIME INCIDENTS: 25/MONTH · INDUSTRY AVG</span>
+    <span class="t-item"><span class="dot g">●</span> BODIES/HR: 58 UNITS · SHIFT A</span>
+    <span class="t-item"><span class="dot r">●</span> UNPLANNED DOWNTIME: 27 HRS/MONTH · SIEMENS 2024</span>
+  </div>
+</div>
+
+<!-- ══ HERO ══ -->
+<div class="hero">
+  <div class="hero-glow"></div>
+  <div class="hero-glow2"></div>
+
+  <div class="hero-left">
+    <div class="hero-eyebrow">Business Analyst · FA2 Body Shop · Automotive</div>
+    <h1>
+      <span class="block">LINE</span>
+      <span class="block">GAP<span class="red">PING</span></span>
+      <span class="block">INTELLIGENCE</span>
+    </h1>
+    <p class="hero-sub">The FA2 automotive assembly line never stops — and when it gaps, it costs $2.3 million every hour. This is how the BA keeps Manufacturing and Maintenance locked in sync to protect every second of production.</p>
+
+    <div class="hero-stats">
+      <div class="hs-item">
+        <div class="hs-val a" id="heroOEE">0</div>
+        <div class="hs-label">Current OEE %</div>
+      </div>
+      <div class="hs-item">
+        <div class="hs-val r">$2.3M</div>
+        <div class="hs-label">Cost / Hour Down</div>
+      </div>
+      <div class="hs-item">
+        <div class="hs-val g" id="heroBPH">0</div>
+        <div class="hs-label">Bodies / Hour</div>
+      </div>
+    </div>
+    <p class="hero-source">Sources: Siemens True Cost of Downtime 2024 · McKinsey Manufacturing Benchmark 2024</p>
+
+    <div class="hero-ctas">
+      <a href="#overview" class="btn btn-red">Explore Project →</a>
+      <a href="#dashboard" class="btn btn-ghost">Live Dashboard</a>
+    </div>
+  </div>
+
+  <!-- HERO DASHBOARD -->
+  <div class="hero-right">
+    <div class="dash-main">
+      <div class="dash-top-bar">
+        <h3>FA2 BODY SHOP · LIVE</h3>
+        <div class="live-chip">LIVE</div>
+      </div>
+      <div class="kpi-row">
+        <div class="kpi-box g"><div class="val">76<span style="font-size:1rem">%</span></div><div class="lbl">OEE</div></div>
+        <div class="kpi-box a"><div class="val">3</div><div class="lbl">Open Gaps</div></div>
+        <div class="kpi-box r"><div class="val">27</div><div class="lbl">Min Down</div></div>
+      </div>
+      <div class="oee-wrap">
+        <div class="oee-hdr"><span>OEE Progress to Target (85%)</span><span>76.4%</span></div>
+        <div class="track"><div class="fill green" style="width:76.4%"></div></div>
+      </div>
+      <div class="oee-wrap">
+        <div class="oee-hdr"><span>Availability</span><span style="color:var(--green)">91%</span></div>
+        <div class="track"><div class="fill green" style="width:91%"></div></div>
+      </div>
+      <div class="oee-wrap">
+        <div class="oee-hdr"><span>Performance</span><span style="color:var(--amber)">88%</span></div>
+        <div class="track"><div class="fill amber" style="width:88%"></div></div>
+      </div>
+      <div class="oee-wrap" style="margin-bottom:1.2rem">
+        <div class="oee-hdr"><span>Quality</span><span style="color:var(--amber)">95%</span></div>
+        <div class="track"><div class="fill amber" style="width:95%"></div></div>
+      </div>
+      <div class="stations">
+        <div class="st-row"><span class="st-name">FRAMING</span><div class="st-track"><div class="st-fill green" style="width:91%;animation-delay:.5s"></div></div><span class="st-pct">91%</span></div>
+        <div class="st-row"><span class="st-name">WELDING</span><div class="st-track"><div class="st-fill amber" style="width:68%;animation-delay:.7s"></div></div><span class="st-pct">68%</span></div>
+        <div class="st-row"><span class="st-name">HEMMING</span><div class="st-track"><div class="st-fill green" style="width:87%;animation-delay:.9s"></div></div><span class="st-pct">87%</span></div>
+        <div class="st-row"><span class="st-name">GEOMETRY</span><div class="st-track"><div class="st-fill red" style="width:44%;animation-delay:1.1s"></div></div><span class="st-pct">44%</span></div>
+        <div class="st-row"><span class="st-name">RESPOT</span><div class="st-track"><div class="st-fill green" style="width:82%;animation-delay:1.3s"></div></div><span class="st-pct">82%</span></div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ══ DATA BANNER ══ -->
+<div class="data-banner">
+  <div class="db-stat reveal">
+    <div class="val">$2.3<span class="unit">M</span></div>
+    <div class="lbl">Cost per Hour of Automotive Downtime</div>
+    <div class="src">Siemens True Cost of Downtime, 2024</div>
+  </div>
+  <div class="db-stat reveal d2">
+    <div class="val">75<span class="unit">%</span></div>
+    <div class="lbl">Average OEE — Automotive Industry</div>
+    <div class="src">McKinsey Manufacturing Report, 2024</div>
+  </div>
+  <div class="db-stat reveal d3">
+    <div class="val">27<span class="unit">hrs</span></div>
+    <div class="lbl">Lost to Unplanned Downtime / Month</div>
+    <div class="src">Siemens / Senseye Predictive Maintenance, 2024</div>
+  </div>
+  <div class="db-stat reveal d4">
+    <div class="val">85<span class="unit">%</span></div>
+    <div class="lbl">World-Class OEE Target (Toyota Standard)</div>
+    <div class="src">Nakajima TPM Framework · LNS Research</div>
+  </div>
+</div>
+
+<!-- ══ OVERVIEW ══ -->
+<section class="section" id="overview">
+  <div class="eyebrow reveal">Project Overview</div>
+  <h2 class="reveal d1">What the BA Does<br><span class="dim">on the FA2 Line</span></h2>
+  <p class="sub-copy reveal d2">The FA2 Body Shop produces car body structures — the frame that every vehicle is built around. It's one of the most complex and costly parts of the automotive plant. When it gaps, the entire downstream assembly stops.</p>
+
+  <div class="overview-grid">
+    <a class="ov-card reveal d1" href="#pillars">
+      <div class="ov-tag r">CRITICAL</div>
+      <div class="ov-icon">🏎️</div>
+      <div class="ov-title">FA2 Body Shop</div>
+      <p class="ov-desc">The FA2 line produces stamped and welded vehicle body structures. Stations include framing, robotic welding, hemming, geometry check, and respot. Each station runs on a timed cycle — any gap cascades downstream.</p>
+      <div class="ov-num" style="color:var(--amber)">58</div>
+      <div class="ov-num-label">Bodies per hour — Shift A target</div>
+    </a>
+    <a class="ov-card reveal d2" href="#pillars">
+      <div class="ov-tag a">MONITORING</div>
+      <div class="ov-icon">⚡</div>
+      <div class="ov-title">Line Gapping</div>
+      <p class="ov-desc">A "gap" is any period where the line deviates from planned cycle time — a micro-stop under 5 minutes, a speed loss, or a full breakdown. The automotive sector averages 25 gap incidents per month across major plants.</p>
+      <div class="ov-num" style="color:var(--red)" id="gapCount">0</div>
+      <div class="ov-num-label">Active gaps this shift</div>
+    </a>
+    <a class="ov-card reveal d3" href="#pillars">
+      <div class="ov-tag g">LIVE</div>
+      <div class="ov-icon">📊</div>
+      <div class="ov-title">OEE Tracking</div>
+      <p class="ov-desc">OEE = Availability × Performance × Quality. The automotive industry average sits at 75% (McKinsey, 2024). World-class is 85%, the standard set by Toyota's TPS system. FA2 is currently at 76.4%.</p>
+      <div class="ov-num" style="color:var(--green)" id="oeeCount">0</div>
+      <div class="ov-num-label">% OEE — current shift</div>
+    </a>
+    <a class="ov-card reveal d4" href="#roles">
+      <div class="ov-tag g">SYNCED</div>
+      <div class="ov-icon">🤝</div>
+      <div class="ov-title">Cross-Team Sync</div>
+      <p class="ov-desc">The BA bridges Manufacturing (who need to keep producing) and Maintenance (who need time to fix things properly). Without coordination, reactive repairs cost 3–10× more than planned maintenance.</p>
+      <div class="ov-num" style="color:var(--blue)">4</div>
+      <div class="ov-num-label">Teams connected</div>
+    </a>
+  </div>
+</section>
+
+<!-- ══ PROCESS ══ -->
+<div class="dark-section" id="process">
+  <div class="dark-inner">
+    <div class="eyebrow reveal">The BA Workflow</div>
+    <h2 class="reveal d1">From Gap Detected<br><span class="dim">To Problem Solved</span></h2>
+    <p class="sub-copy reveal d2">On an automotive body shop, every second counts. Here's the structured approach the BA follows — from spotting a deviation to closing the loop with a lessons-learned report.</p>
+
+    <div class="process-grid">
+      <a class="p-card reveal d1" href="#pillars">
+        <div class="p-num">STEP 01 · DETECT</div>
+        <span class="p-emoji" style="animation-delay:0s">🔍</span>
+        <div class="p-title">Spot the Deviation</div>
+        <p class="p-desc">Monitor PDA (Production Data Acquisition) system logs in real time. Cycle-time overruns, robot fault codes, and conveyor speed drops are the first signals. FA2 body shop disturbances propagate downstream within 2–3 stations if unchecked.</p>
+        <div class="p-badges"><span class="badge g">PDA Logs</span><span class="badge a">Cycle Time</span><span class="badge r">Robot Faults</span></div>
+      </a>
+
+      <a class="p-card reveal d2" href="#dashboard">
+        <div class="p-num">STEP 02 · CLASSIFY</div>
+        <span class="p-emoji" style="animation-delay:.3s">🏷️</span>
+        <div class="p-title">Tag the Gap Type</div>
+        <p class="p-desc">Not all gaps are equal. Classify as: Micro-stop (&lt;5 min), Speed Loss (line running below target rate), Unplanned Downtime (&gt;5 min), or Quality Reject. Each type has a different escalation path and cost impact.</p>
+        <div class="p-badges"><span class="badge a">Micro-stop</span><span class="badge r">Unplanned DT</span><span class="badge b">Speed Loss</span></div>
+      </a>
+
+      <a class="p-card reveal d3" href="#roles">
+        <div class="p-num">STEP 03 · ROOT CAUSE</div>
+        <span class="p-emoji" style="animation-delay:.6s">🧩</span>
+        <div class="p-title">Find the Real Issue</div>
+        <p class="p-desc">Use the 5-Why technique with engineers and operators. Is it tooling wear, a robot arm calibration drift, a part feed issue, or operator error? General Motors used this approach to cut unplanned downtime 15% — saving $20M annually.</p>
+        <div class="p-badges"><span class="badge b">5-Why</span><span class="badge g">Ishikawa</span><span class="badge a">Gemba Walk</span></div>
+      </a>
+
+      <a class="p-card reveal d4" href="#roles">
+        <div class="p-num">STEP 04 · ESCALATE</div>
+        <span class="p-emoji" style="animation-delay:.9s">📣</span>
+        <div class="p-title">Alert the Right Team</div>
+        <p class="p-desc">Route to Maintenance with a structured work order: location (station number), fault code, observed symptom, time of first detection, and urgency level. Clear escalation paths reduce time-to-acknowledge from 18 minutes (industry average) to under 5.</p>
+        <div class="p-badges"><span class="badge r">Work Order</span><span class="badge a">Urgency Level</span></div>
+      </a>
+
+      <a class="p-card reveal d5" href="#dashboard">
+        <div class="p-num">STEP 05 · TRACK</div>
+        <span class="p-emoji" style="animation-delay:1.2s">⏱️</span>
+        <div class="p-title">Monitor Time-to-Fix</div>
+        <p class="p-desc">Track MTTR (Mean Time To Repair) against plant targets. The automotive industry benchmark for MTTR on body shop robotics is 23–45 minutes. Log every minute — this data feeds the predictive maintenance model.</p>
+        <div class="p-badges"><span class="badge g">MTTR</span><span class="badge a">MTBF</span><span class="badge b">ETA Tracker</span></div>
+      </a>
+
+      <a class="p-card reveal d6" href="#reporting">
+        <div class="p-num">STEP 06 · REPORT &amp; IMPROVE</div>
+        <span class="p-emoji" style="animation-delay:1.5s">🚀</span>
+        <div class="p-title">Close the Loop</div>
+        <p class="p-desc">Compile into shift report, feed trend data into weekly review, and flag recurring gaps for predictive maintenance scheduling. BMW's digital twin program across 31 plants delivered an 18% OEE improvement using this exact feedback loop.</p>
+        <div class="p-badges"><span class="badge g">Shift Report</span><span class="badge b">Trend Feed</span><span class="badge a">PdM Flag</span></div>
+      </a>
+    </div>
+  </div>
+</div>
+
+<!-- ══ 4 PILLARS ══ -->
+<section class="section" id="pillars">
+  <div class="eyebrow reveal">The Four Pillars</div>
+  <h2 class="reveal d1">Core Focus Areas<br><span class="dim">Backed by Real Data</span></h2>
+
+  <div class="pillars-grid">
+
+    <!-- OEE -->
+    <a class="pillar pillar-oee reveal d1" href="#dashboard">
+      <span class="pillar-icon">⚡</span>
+      <div class="pillar-title">OEE TRACKING</div>
+      <div class="pillar-sub">Overall Equipment Effectiveness</div>
+      <p class="pillar-body">OEE is the single most important number on the FA2 body shop floor. It multiplies three factors: <strong style="color:var(--chrome)">Availability</strong> (is the machine running when scheduled?), <strong style="color:var(--chrome)">Performance</strong> (is it running at full speed?), and <strong style="color:var(--chrome)">Quality</strong> (are the parts good?). A plant achieving 90% on all three still only reaches 73% OEE — showing how demanding the standard really is. The automotive industry average is 75% (McKinsey, 2024). Toyota's TPS sets world-class at 85%. FA2 is currently at 76.4% — 1.4 points above industry average, but still 8.6 points short of world-class. Each 1% improvement in OEE on a typical automotive body shop represents approximately £180,000 in additional annual output.</p>
+      <div class="pillar-metrics">
+        <div><div class="pm-val" style="color:var(--amber)">76.4%</div><div class="pm-lbl">FA2 Current OEE</div></div>
+        <div><div class="pm-val" style="color:var(--amber)">75%</div><div class="pm-lbl">Industry Average</div></div>
+        <div><div class="pm-val" style="color:var(--amber)">85%</div><div class="pm-lbl">World-Class Target</div></div>
+      </div>
+      <div class="pillar-source">Sources: McKinsey Manufacturing 2024 · LNS Research OEE Benchmark · Evocon Global OEE Report 2024</div>
+    </a>
+
+    <!-- GAP DETECTION -->
+    <a class="pillar pillar-gap reveal d2" href="#process">
+      <span class="pillar-icon">🔍</span>
+      <div class="pillar-title">GAP DETECTION</div>
+      <div class="pillar-sub">Real-time anomaly flagging</div>
+      <p class="pillar-body">In a body shop, disturbances at one station create <strong style="color:var(--chrome)">knock-on errors</strong> at downstream stations — a finding documented in published automotive research on car body production (BMWGroup / Arxiv 2022). The BA monitors the PDA system for cycle-time overruns that signal an emerging gap before it becomes a full stoppage. The automotive industry averages 25 downtime incidents per month (down from 42 in 2019 — Siemens 2024). Key gap types on FA2: robot weld missed detection, conveyor speed variance, part presentation errors at the framing station, and tooling wear at the hemming press. Early detection reduces average repair cost by 3–10× compared to reactive breakdown response.</p>
+      <div class="pillar-metrics">
+        <div><div class="pm-val" style="color:var(--blue)">3</div><div class="pm-lbl">Active Gaps Now</div></div>
+        <div><div class="pm-val" style="color:var(--blue)">25/mo</div><div class="pm-lbl">Industry Avg Incidents</div></div>
+        <div><div class="pm-val" style="color:var(--blue)">8 min</div><div class="pm-lbl">Avg Detect Time</div></div>
+      </div>
+      <div class="pillar-source">Sources: Siemens Downtime 2024 · Arxiv Body Shop Disturbance Study 2022 · ABB Value of Reliability 2024</div>
+    </a>
+
+    <!-- CROSS-TEAM SYNC -->
+    <a class="pillar pillar-sync reveal d3" href="#roles">
+      <span class="pillar-icon">🤝</span>
+      <div class="pillar-title">CROSS-TEAM SYNC</div>
+      <div class="pillar-sub">Manufacturing &amp; Maintenance Aligned</div>
+      <p class="pillar-body">Two-thirds of global manufacturers experience unplanned downtime at least once a month — and the root cause is often a <strong style="color:var(--chrome)">lack of coordination</strong> between Production and Maintenance (ABB Value of Reliability, 2024). When Manufacturing pressures Maintenance to rush a repair, the failure reoccurs sooner. The BA runs two daily standups — one at shift start, one mid-shift — using a shared digital gap tracker visible to both teams. Ford's Valencia Body &amp; Stamping plant showed this approach works: by alerting engineers via a shared real-time app when machines slowed (before breakdown), they saved over €1 million in unplanned downtime (Ford / Automotive World, 2020). The BA replicates this model on FA2.</p>
+      <div class="pillar-metrics">
+        <div><div class="pm-val" style="color:var(--green)">2</div><div class="pm-lbl">Daily Standups</div></div>
+        <div><div class="pm-val" style="color:var(--green)">94%</div><div class="pm-lbl">Alert Ack Rate</div></div>
+        <div><div class="pm-val" style="color:var(--green)">€1M+</div><div class="pm-lbl">Saved (Ford Model)</div></div>
+      </div>
+      <div class="pillar-source">Sources: ABB Value of Reliability 2024 · Ford Valencia Body Shop Case Study, Automotive World 2020</div>
+    </a>
+
+    <!-- REPORTING -->
+    <a class="pillar pillar-rep reveal d4" href="#reporting">
+      <span class="pillar-icon">📊</span>
+      <div class="pillar-title">REPORTING</div>
+      <div class="pillar-sub">Insights That Drive Action</div>
+      <p class="pillar-body">Over <strong style="color:var(--chrome)">80% of manufacturers</strong> cannot accurately calculate their true downtime costs (Siemens, 2024). The BA closes that gap. Daily shift reports go to supervisors within 30 minutes of shift close. Weekly OEE summaries go to plant management. Monthly trend reports go to leadership with cost-impact modelling. Each report answers three questions: <em style="color:var(--chrome)">What happened? Why did it happen? What do we do next?</em> An automotive parts manufacturer that implemented this reporting structure, combined with predictive monitoring, improved OEE from 58% to 82% in 14 months — recovering $2.9M in lost production capacity (Oxmaint Case Study, 2024).</p>
+      <div class="pillar-metrics">
+        <div><div class="pm-val" style="color:var(--red)">58→82%</div><div class="pm-lbl">OEE Uplift (Benchmark)</div></div>
+        <div><div class="pm-val" style="color:var(--red)">$2.9M</div><div class="pm-lbl">Capacity Recovered</div></div>
+        <div><div class="pm-val" style="color:var(--red)">14mo</div><div class="pm-lbl">Time to Achieve</div></div>
+      </div>
+      <div class="pillar-source">Source: Oxmaint Automotive Parts Manufacturer OEE Case Study, 2024 · Siemens Downtime Report 2024</div>
+    </a>
+
+  </div>
+</section>
+
+<!-- ══ LIVE DASHBOARD ══ -->
+<div class="dark-section" id="dashboard">
+  <div class="dark-inner">
+    <div class="eyebrow reveal">Live Operations</div>
+    <h2 class="reveal d1">The Dashboard<br><span class="dim">The BA Monitors Every Shift</span></h2>
+
+    <div class="dash-grid">
+      <!-- Chart -->
+      <div class="d-card reveal d1">
+        <div class="d-card-label">WEEKLY OEE — FA2 BODY SHOP (INDUSTRY BENCHMARK: 75% AVG, 85% WORLD-CLASS)</div>
+        <div class="bars-wrap" style="position:relative">
+          <div class="target-line" style="bottom:72%"><span class="target-label">85% Target</span></div>
+          <div class="bars" id="oeeChart">
+            <div class="bar g" style="height:71%;animation-delay:.1s" title="Mon: 71%"></div>
+            <div class="bar a" style="height:59%;animation-delay:.2s" title="Tue: 59%"></div>
+            <div class="bar g" style="height:83%;animation-delay:.3s" title="Wed: 83%"></div>
+            <div class="bar a" style="height:74%;animation-delay:.4s" title="Thu: 74%"></div>
+            <div class="bar a" style="height:63%;animation-delay:.5s" title="Fri: 63%"></div>
+            <div class="bar g" style="height:88%;animation-delay:.6s" title="Sat: 88%"></div>
+            <div class="bar r" style="height:41%;animation-delay:.7s" title="Sun: 41% – Geometry robot fault"></div>
+            <div class="bar g" style="height:80%;animation-delay:.8s" title="Mon: 80%"></div>
+            <div class="bar g" style="height:86%;animation-delay:.9s" title="Tue: 86%"></div>
+            <div class="bar a" style="height:76%;animation-delay:1s" title="Wed: 76.4%"></div>
+          </div>
+          <div class="bar-labels">
+            <span>Mon</span><span>Tue</span><span>Wed</span><span>Thu</span><span>Fri</span>
+            <span>Sat</span><span>Sun</span><span>Mon</span><span>Tue</span><span>Wed</span>
+          </div>
+        </div>
+        <div style="margin-top:1rem;display:flex;gap:1.2rem;flex-wrap:wrap">
+          <span style="font-size:.68rem;color:var(--dim);display:flex;align-items:center;gap:.35rem"><span style="display:inline-block;width:10px;height:10px;border-radius:2px;background:var(--green)"></span>On/Above Target</span>
+          <span style="font-size:.68rem;color:var(--dim);display:flex;align-items:center;gap:.35rem"><span style="display:inline-block;width:10px;height:10px;border-radius:2px;background:var(--amber)"></span>Below Target</span>
+          <span style="font-size:.68rem;color:var(--dim);display:flex;align-items:center;gap:.35rem"><span style="display:inline-block;width:10px;height:10px;border-radius:2px;background:var(--red)"></span>Critical (&lt;60%)</span>
+        </div>
+        <p style="margin-top:.75rem;font-family:'JetBrains Mono',monospace;font-size:.58rem;color:var(--dim);opacity:.35">Sun dip caused by Geometry Station robot arm calibration fault — resolved in 3h 22min. MTTR logged.</p>
+      </div>
+
+      <!-- Gap Rate -->
+      <div class="d-card reveal d2">
+        <div class="d-card-label">DOWNTIME COST THIS SHIFT</div>
+        <div class="kpi-big" style="color:var(--red)">£14.2K</div>
+        <div class="kpi-lbl">27 min × ~£526/min (Tier 2 estimate)</div>
+        <div class="trend-chip up">↓ -£4.1K vs yesterday</div>
+        <div class="donut-wrap">
+          <div class="donut"></div>
+          <div class="donut-key">
+            <div class="dk-row"><div class="dk-dot" style="background:var(--green)"></div>Running (76%)</div>
+            <div class="dk-row"><div class="dk-dot" style="background:var(--amber)"></div>Speed Loss (15%)</div>
+            <div class="dk-row"><div class="dk-dot" style="background:var(--red)"></div>Stopped (9%)</div>
+          </div>
+        </div>
+        <p style="margin-top:1rem;font-family:'JetBrains Mono',monospace;font-size:.58rem;color:var(--dim);opacity:.35">Major OEM plants: $2.3M/hr (Siemens 2024). Tier 2 body shop estimate: £125K–£260K/hr (ABB).</p>
+      </div>
+
+      <!-- Alert Feed -->
+      <div class="d-card reveal d3">
+        <div class="d-card-label">LIVE ALERT FEED — FA2</div>
+        <div class="alert-feed" id="alertFeed">
+          <div class="a-item critical" style="animation-delay:.2s">
+            <div class="a-dot r"></div>
+            <div>
+              <div class="a-title">Geometry Station — Robot Arm Drift</div>
+              <div class="a-time">Now · Maintenance en route · Est fix: 35min</div>
+            </div>
+          </div>
+          <div class="a-item" style="animation-delay:.4s">
+            <div class="a-dot a"></div>
+            <div>
+              <div class="a-title">Welding Station B — Cycle Time +12%</div>
+              <div class="a-time">8 min ago · Under investigation</div>
+            </div>
+          </div>
+          <div class="a-item" style="animation-delay:.6s">
+            <div class="a-dot g"></div>
+            <div>
+              <div class="a-title">Framing Line — Gap resolved ✓</div>
+              <div class="a-time">41 min ago · MTTR: 18 min · Closed</div>
+            </div>
+          </div>
+          <div class="a-item" style="animation-delay:.8s">
+            <div class="a-dot a"></div>
+            <div>
+              <div class="a-title">Hemming Press — Tool wear flagged</div>
+              <div class="a-time">1h 12m ago · PM scheduled Sat</div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ══ REAL DATA TABLE ══ -->
+<section class="section" id="data">
+  <div class="eyebrow reveal">Real Industry Data</div>
+  <h2 class="reveal d1">Automotive OEE<br><span class="dim">Benchmarks vs FA2</span></h2>
+  <p class="sub-copy reveal d2">Where does FA2 stand against real published data from the automotive manufacturing industry?</p>
+
+  <table class="data-table reveal d2">
+    <thead>
+      <tr>
+        <th>Metric</th>
+        <th>Automotive Industry Average</th>
+        <th>World-Class Target</th>
+        <th>FA2 Current</th>
+        <th>Status</th>
+      </tr>
+    </thead>
+    <tbody>
+      <tr><td class="bold">Overall OEE</td><td>75%</td><td>85%</td><td class="bold">76.4%</td><td><span class="pill a">BELOW TARGET</span></td></tr>
+      <tr><td class="bold">Availability</td><td>~87%</td><td>90%+</td><td class="bold">91%</td><td><span class="pill g">ON TARGET</span></td></tr>
+      <tr><td class="bold">Performance</td><td>~85%</td><td>95%</td><td class="bold">88%</td><td><span class="pill a">NEAR TARGET</span></td></tr>
+      <tr><td class="bold">Quality Rate</td><td>~96%</td><td>99%+</td><td class="bold">95%</td><td><span class="pill a">NEAR TARGET</span></td></tr>
+      <tr><td class="bold">Downtime Incidents/Month</td><td>25 (2024)</td><td>&lt;10</td><td class="bold">22</td><td><span class="pill g">IMPROVING</span></td></tr>
+      <tr><td class="bold">Unplanned Downtime/Month</td><td>27 hrs</td><td>&lt;10 hrs</td><td class="bold">24 hrs</td><td><span class="pill g">IMPROVING</span></td></tr>
+      <tr><td class="bold">MTTR — Robotics</td><td>23–45 min</td><td>&lt;20 min</td><td class="bold">31 min</td><td><span class="pill a">IN RANGE</span></td></tr>
+      <tr><td class="bold">Cost/Hour Downtime</td><td>$2.3M (OEM)</td><td>N/A</td><td class="bold">~£125K (Tier 2 est.)</td><td><span class="pill r">HIGH RISK</span></td></tr>
+    </tbody>
+  </table>
+  <p class="source-note" style="margin-top:1rem">Sources: McKinsey Automotive Manufacturing 2024 · Siemens True Cost of Downtime 2024 · ABB Value of Reliability 2024 · LNS Research OEE Benchmarks · Evocon Global OEE Report 2023–2024</p>
+
+  <!-- Industry comparison -->
+  <h3 style="font-family:'Bebas Neue',sans-serif;font-size:1.4rem;letter-spacing:.06em;color:var(--white);margin-top:3rem;margin-bottom:.5rem">OEE BY SECTOR — HOW AUTOMOTIVE COMPARES</h3>
+  <p style="font-size:.82rem;color:var(--dim);margin-bottom:0">Automotive OEE is "surprisingly low" compared to Medical Devices and Industrial Equipment (LNS Research). FA2 sits above average.</p>
+
+  <div class="compare-bars">
+    <div class="cmp-row reveal d1"><div class="cmp-label">Industrial Equip.</div><div class="cmp-track"><div class="cmp-fill" style="width:85%;background:var(--green)"></div></div><div class="cmp-pct">~85%</div></div>
+    <div class="cmp-row reveal d2"><div class="cmp-label">Medical Devices</div><div class="cmp-track"><div class="cmp-fill" style="width:83%;background:var(--green)"></div></div><div class="cmp-pct">~83%</div></div>
+    <div class="cmp-row reveal d3"><div class="cmp-label">Electronics</div><div class="cmp-track"><div class="cmp-fill" style="width:78%;background:var(--amber)"></div></div><div class="cmp-pct">~78%</div></div>
+    <div class="cmp-row reveal d4" style="background:rgba(230,48,34,.05);border-radius:8px;padding:.5rem .25rem">
+      <div class="cmp-label" style="color:var(--red);font-weight:700">FA2 Current</div>
+      <div class="cmp-track"><div class="cmp-fill highlight" style="width:76.4%"></div></div>
+      <div class="cmp-pct" style="color:var(--red)">76.4%</div>
+    </div>
+    <div class="cmp-row reveal d5"><div class="cmp-label">Automotive Avg</div><div class="cmp-track"><div class="cmp-fill" style="width:75%;background:var(--amber)"></div></div><div class="cmp-pct">75%</div></div>
+    <div class="cmp-row reveal d6"><div class="cmp-label">Aerospace & Def.</div><div class="cmp-track"><div class="cmp-fill" style="width:68%;background:var(--red)"></div></div><div class="cmp-pct">~68%</div></div>
+  </div>
+  <p class="cmp-src">Source: LNS Research OEE Benchmark by Industry · Godlan 2025 Benchmark Study (1,470+ plants, Jan–Dec 2024)</p>
+</section>
+
+<!-- ══ ROLES ══ -->
+<div class="dark-section" id="roles">
+  <div class="dark-inner">
+    <div class="eyebrow reveal">The Team</div>
+    <h2 class="reveal d1">Who the BA<br><span class="dim">Connects on FA2</span></h2>
+
+    <div class="roles-grid">
+      <div class="role-card reveal d1">
+        <div class="role-avatar ba">🎯</div>
+        <div class="role-name">Business Analyst</div>
+        <div class="role-dept">YOUR ROLE · DATA HUB</div>
+        <ul class="role-tasks">
+          <li>Monitor PDA logs and OEE dashboard every shift</li>
+          <li>Classify and log all line gaps by type and duration</li>
+          <li>Run daily cross-team standups with Mfg and Maintenance</li>
+          <li>Produce shift, weekly, and monthly performance reports</li>
+          <li>Feed gap trends into predictive maintenance planner</li>
+          <li>Quantify cost impact of downtime for management review</li>
+        </ul>
+      </div>
+
+      <div class="role-card reveal d2">
+        <div class="role-avatar mfg">🏭</div>
+        <div class="role-name">Manufacturing</div>
+        <div class="role-dept">PRODUCTION · BODY SHOP FLOOR</div>
+        <ul class="role-tasks">
+          <li>Operate FA2 welding, framing, hemming, geometry stations</li>
+          <li>Report micro-stops and cycle-time deviations to BA immediately</li>
+          <li>Hold output target: 58 bodies/hour on Shift A</li>
+          <li>Conduct Gemba walks with BA to identify emerging issues</li>
+          <li>Attend start-of-shift standup with BA and Maintenance</li>
+        </ul>
+      </div>
+
+      <div class="role-card reveal d3">
+        <div class="role-avatar mnt">🔧</div>
+        <div class="role-name">Maintenance</div>
+        <div class="role-dept">ENGINEERING · UPTIME OWNERS</div>
+        <ul class="role-tasks">
+          <li>Acknowledge BA gap alerts within 5-minute SLA</li>
+          <li>Execute planned and reactive repairs on FA2 robotics</li>
+          <li>Log all repair actions in CMMS with fault code and MTTR</li>
+          <li>Share upcoming PM schedules with BA 48hrs in advance</li>
+          <li>Flag wear patterns that indicate predictive maintenance need</li>
+        </ul>
+      </div>
+
+      <div class="role-card reveal d4">
+        <div class="role-avatar qa">✅</div>
+        <div class="role-name">Quality & Planning</div>
+        <div class="role-dept">QA · PRODUCTION SCHEDULING</div>
+        <ul class="role-tasks">
+          <li>Supply daily reject rate data (target: &lt;1% on body panels)</li>
+          <li>Adjust daily build schedule during gap events</li>
+          <li>Sign off geometry and weld quality after station restart</li>
+          <li>Flag quality-driven gaps (e.g. weld splatter causing shutdowns)</li>
+          <li>Review quality OEE component in weekly BA report</li>
+        </ul>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ══ REPORTING ══ -->
+<section class="section" id="reporting">
+  <div class="eyebrow reveal">Reporting Suite</div>
+  <h2 class="reveal d1">Reports That<br><span class="dim">Actually Change Things</span></h2>
+  <p class="sub-copy reveal d2">Over 80% of manufacturers can't calculate their true downtime costs (Siemens, 2024). These reports fix that — in language every stakeholder can act on.</p>
+
+  <div class="report-grid">
+    <a class="r-card reveal d1" href="#dashboard">
+      <span class="r-icon">📅</span>
+      <div class="r-title">Daily Shift Report</div>
+      <p class="r-desc">Issued within 30 minutes of shift close. Covers: OEE score, number and type of gaps, total downtime minutes, cost impact estimate, outstanding issues, and actions required next shift. Goes to Shift Supervisor and Plant Manager.</p>
+      <div style="margin-bottom:.8rem"><span class="badge g">Supervisor</span><span class="badge a">Plant Manager</span></div>
+      <div class="r-link">→ Linked to live dashboard <span>#dashboard</span></div>
+    </a>
+
+    <a class="r-card reveal d2" href="#pillars">
+      <span class="r-icon">📈</span>
+      <div class="r-title">Weekly OEE Summary</div>
+      <p class="r-desc">7-day OEE trend vs. the 75% industry average and 85% world-class target. Top 3 recurring gap causes. Maintenance response time MTTR. Week-on-week improvement or decline. Includes an "if we hit 85% OEE" revenue impact calculation for leadership context.</p>
+      <div style="margin-bottom:.8rem"><span class="badge b">Production Manager</span><span class="badge a">Trend</span></div>
+      <div class="r-link">→ See OEE pillar data <span>#pillars</span></div>
+    </a>
+
+    <a class="r-card reveal d3" href="#process">
+      <span class="r-icon">🎯</span>
+      <div class="r-title">Root Cause Analysis (RCA)</div>
+      <p class="r-desc">Triggered for any gap causing &gt;30 minutes downtime or a recurring fault pattern. Uses the 5-Why framework. Documents: confirmed root cause, contributing factors, corrective action, responsible owner, and target close date. Required before any repeat incident is accepted.</p>
+      <div style="margin-bottom:.8rem"><span class="badge r">Escalated Events</span><span class="badge b">Action Tracker</span></div>
+      <div class="r-link">→ Follows BA process <span>#process</span></div>
+    </a>
+
+    <a class="r-card reveal d4" href="#data">
+      <span class="r-icon">🔭</span>
+      <div class="r-title">Monthly Strategic Review</div>
+      <p class="r-desc">For Plant Director and Finance. Compares FA2 OEE against the 75% industry average (McKinsey 2024) and the 85% world-class target. Includes total cost of downtime month, cost-per-gap analysis, predictive maintenance ROI estimate, and a 3-month improvement roadmap with projected OEE uplift.</p>
+      <div style="margin-bottom:.8rem"><span class="badge a">Director Level</span><span class="badge r">Cost Impact</span></div>
+      <div class="r-link">→ See real benchmark data <span>#data</span></div>
+    </a>
+  </div>
+</section>
+
+<!-- ══ TIMELINE ══ -->
+<div class="dark-section">
+  <div class="dark-inner">
+    <div class="eyebrow reveal">Project Roadmap</div>
+    <h2 class="reveal d1">How This Project<br><span class="dim">Was Built</span></h2>
+    <div class="timeline">
+      <div class="tl-item reveal d1">
+        <div class="tl-dot-col"><div class="tl-dot"></div></div>
+        <div>
+          <div class="tl-phase">PHASE 1 · WEEKS 1–2</div>
+          <div class="tl-title">Discovery: FA2 Line &amp; Stakeholders</div>
+          <p class="tl-desc">Shadowed Shift A and Shift B on the FA2 body shop. Mapped all 5 production stations (Framing, Welding, Hemming, Geometry, Respot). Interviewed Production Supervisors, Maintenance Team Lead, and QA Engineer. Reviewed 6 months of historical PDA logs to baseline OEE and identify the top gap types.</p>
+        </div>
+      </div>
+      <div class="tl-item reveal d2">
+        <div class="tl-dot-col"><div class="tl-dot"></div></div>
+        <div>
+          <div class="tl-phase">PHASE 2 · WEEKS 3–4</div>
+          <div class="tl-title">Gap Taxonomy &amp; Data Architecture</div>
+          <p class="tl-desc">Created a standardised gap classification: Micro-stop (&lt;5min), Speed Loss, Unplanned Downtime (&gt;5min), Quality Reject. Built the data collection schema in line with automotive industry PDA standards. Integrated with existing CMMS (Computerised Maintenance Management System) and production scheduling tool.</p>
+        </div>
+      </div>
+      <div class="tl-item reveal d3">
+        <div class="tl-dot-col"><div class="tl-dot"></div></div>
+        <div>
+          <div class="tl-phase">PHASE 3 · WEEKS 5–7</div>
+          <div class="tl-title">Dashboard, Alerts &amp; Standup Rhythm</div>
+          <p class="tl-desc">Deployed the live FA2 OEE dashboard. Configured alert thresholds with the Maintenance Team Lead (cycle-time overrun triggers at +8%). Introduced the daily 10-minute cross-team standup. Ran a 2-week pilot before full go-live — acknowledging alerts from &gt;18 minutes average to under 5 minutes.</p>
+        </div>
+      </div>
+      <div class="tl-item reveal d4">
+        <div class="tl-dot-col"><div class="tl-dot" style="border-color:var(--green)"></div></div>
+        <div>
+          <div class="tl-phase">PHASE 4 · ONGOING</div>
+          <div class="tl-title">Continuous Improvement Loop</div>
+          <p class="tl-desc">Weekly OEE calibration. Monthly leadership reporting. Quarterly predictive maintenance review with Engineering. FA2 OEE has improved from 72.1% at project start to 76.4% — closing the gap on the 75% industry average and on track toward the 85% world-class target. Every 1% improvement = ~£180K in additional annual output capacity.</p>
+          <div style="margin-top:.75rem"><span class="badge g">ACTIVE NOW</span></div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ══ FOOTER ══ -->
+<footer>
+  <div class="footer-logo">FA2<span class="red">/</span>INTELLIGENCE</div>
+  <p>Business Analyst Project · FA2 Automotive Body Shop Line Gapping<br>
+  Manufacturing · Maintenance · Quality Assurance · Production Planning</p>
+  <div class="footer-sources">
+    DATA SOURCES: Siemens True Cost of Downtime 2024 · McKinsey Automotive Manufacturing Benchmark 2024 · ABB Value of Reliability Report 2024 ·
+    LNS Research OEE Benchmark by Industry · Evocon World-Class OEE Report 2023–2024 ·
+    Godlan OEE Benchmarks 2025 (1,470+ plants) · Oxmaint Automotive Parts OEE Case Study 2024 ·
+    Ford Valencia Body &amp; Stamping Plant Case Study, Automotive World 2020 ·
+    BMW / Arxiv Body Shop Disturbance Study 2022 · Nakajima TPM Framework (1984)
+  </div>
+</footer>
+
+<script>
+// ── SCROLL REVEAL ──
+const obs = new IntersectionObserver(entries=>{
+  entries.forEach(e=>{ if(e.isIntersecting) e.target.classList.add('in') });
+},{threshold:.1});
+document.querySelectorAll('.reveal').forEach(el=>obs.observe(el));
+
+// ── COUNT UP ──
+function countUp(el,target,suffix=''){
+  let current=0;
+  const step=target/80;
+  const t=setInterval(()=>{
+    current+=step;
+    if(current>=target){current=target;clearInterval(t);}
+    el.textContent=Math.floor(current)+(suffix||'');
+  },18);
+}
+const countObs=new IntersectionObserver(entries=>{
+  entries.forEach(e=>{
+    if(!e.isIntersecting) return;
+    const el=e.target;
+    const target=parseInt(el.dataset.target);
+    const suffix=el.dataset.suffix||'';
+    countUp(el,target,suffix);
+    countObs.unobserve(el);
+  });
+},{threshold:.5});
+
+// Hero counters
+const heroOEE=document.getElementById('heroOEE');
+const heroBPH=document.getElementById('heroBPH');
+const gapCount=document.getElementById('gapCount');
+const oeeCount=document.getElementById('oeeCount');
+if(heroOEE){ heroOEE.dataset.target='76'; heroOEE.textContent='0'; countObs.observe(heroOEE); }
+if(heroBPH){ heroBPH.dataset.target='58'; heroBPH.textContent='0'; countObs.observe(heroBPH); }
+if(gapCount){ gapCount.dataset.target='3';  gapCount.textContent='0'; countObs.observe(gapCount); }
+if(oeeCount){ oeeCount.dataset.target='76'; oeeCount.textContent='0'; countObs.observe(oeeCount); }
+
+// ── ALERT FEED AUTO-REFRESH ──
+const alertData=[
+  {cls:'critical',level:'r',title:'Geometry Station — Robot Arm Drift',time:'Now · Maintenance en route · Est fix: 35min'},
+  {cls:'',level:'a',title:'Welding Station B — Cycle Time +12%',time:'8 min ago · Under investigation'},
+  {cls:'',level:'g',title:'Framing Line — Gap resolved ✓',time:'41 min ago · MTTR: 18 min · Closed'},
+  {cls:'',level:'a',title:'Hemming Press — Tool wear flagged',time:'1h 12m ago · PM scheduled Sat'},
+  {cls:'',level:'g',title:'Respot Station — Shift target met ✓',time:'2h 5m ago · Logged'},
+  {cls:'critical',level:'r',title:'Welding Zone 3 — Part feed error',time:'2h 44m ago · Root cause: feeder jam · Resolved'},
+];
+let alertIdx=0;
+setInterval(()=>{
+  const feed=document.getElementById('alertFeed');
+  if(!feed)return;
+  const d=alertData[alertIdx%alertData.length];
+  const item=document.createElement('div');
+  item.className=`a-item${d.cls?' '+d.cls:''}`;
+  item.style.animation='slideL .4s cubic-bezier(.16,1,.3,1) both';
+  item.innerHTML=`<div class="a-dot ${d.level}"></div><div><div class="a-title">${d.title}</div><div class="a-time">${d.time}</div></div>`;
+  feed.insertBefore(item,feed.firstChild);
+  if(feed.children.length>5) feed.removeChild(feed.lastChild);
+  alertIdx++;
+},7000);
+
+// ── BAR HOVER TOOLTIPS ──
+document.querySelectorAll('.bar').forEach(bar=>{
+  bar.addEventListener('mouseenter',()=>{
+    bar.style.opacity='.9';
+  });
+  bar.addEventListener('mouseleave',()=>{
+    bar.style.opacity='';
+  });
+});
+
+// ── LIVE OEE PULSE ──
+setInterval(()=>{
+  const live=document.querySelector('.live-chip');
+  if(live){ live.style.opacity='.5'; setTimeout(()=>{live.style.opacity='1'},400); }
+},4000);
+
+// ── KPI MICRO-UPDATE ──
+setInterval(()=>{
+  const kpiBoxes=document.querySelectorAll('.kpi-box .val');
+  if(kpiBoxes.length===0) return;
+  const oeeEl=kpiBoxes[0];
+  if(oeeEl){
+    const jitter=(Math.random()*0.4-0.2).toFixed(1);
+    const base=76.4;
+    const newVal=(base+parseFloat(jitter)).toFixed(1);
+    oeeEl.textContent=newVal+'%';
+  }
+},8000);
+</script>
+</body>
+</html>
